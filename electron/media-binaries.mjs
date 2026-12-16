@@ -1,10 +1,10 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const MEDIA_VERSION = "9.0.2";
+export const MEDIA_VERSION = "9.1";
 export const MEDIA_SHA256 = Object.freeze({
-  ffmpeg: "3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec",
-  ffprobe: "f0d36ecbbdd3bcfac3efa078c96c7271c2e68b3810595552ac3b7f17e9a65c52",
+  ffmpeg: "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07",
+  ffprobe: "df0199f606faa88e9ad192732a7c3987acfb647663534c297772e17730611a08",
 });
 export function mediaPathsForApp(applicationDirectory = fileURLToPath(new URL("../", import.meta.url))) {
   const application = path.resolve(applicationDirectory);

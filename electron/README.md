@@ -4,7 +4,7 @@ Le processus principal Electron gère Transmission, les fichiers, les analyses e
 
 La fenêtre utilise le sandbox, `contextIsolation` et `webSecurity`, sans `nodeIntegration`. Les navigations externes, les nouvelles fenêtres et les webviews sont bloquées. Les demandes IPC sont limitées à la fenêtre principale.
 
-Transmission 4.1.4 démarre après vérification des empreintes de son exécutable et des DLL autorisées. Le paquet contient OpenSSL 3.5.9 et libcurl 8.23.0 avec zlib 1.4 intégré. Une DLL ajoutée ou modifiée bloque son lancement. Son API écoute sur `127.0.0.1` avec des identifiants aléatoires et le contrôle de session Transmission. Le chemin de l’exécutable reste stable pour conserver les règles de pare-feu.
+Transmission 4.1.5 démarre après vérification des empreintes de son exécutable et des DLL autorisées. Le paquet contient OpenSSL 3.5.10 et libcurl 8.24.0 avec zlib 1.4 intégré. Une DLL ajoutée ou modifiée bloque son lancement. Son API écoute sur `127.0.0.1` avec des identifiants aléatoires et le contrôle de session Transmission. Le chemin de l’exécutable reste stable pour conserver les règles de pare-feu.
 
 Les téléchargements arrivent dans la quarantaine du profil local. Le dossier final vient du sélecteur Windows et reste enregistré dans une politique de stockage. L’interface reçoit un jeton lié à sa fenêtre, pas la possibilité d’ouvrir un chemin arbitraire. La bibliothèque par défaut est `Documents/Slyorrent`.
 
@@ -14,11 +14,11 @@ Pour les chemins Windows de plus de 259 caractères, le rangement local crée le
 
 Les URL `secutorrent-media://` sont temporaires et réservées à leur fenêtre. La lecture exige un fichier complet, validé, sous un chemin autorisé et avec une signature média reconnue. Sa taille et sa date de modification sont contrôlées avant ouverture. Révoquer un accès coupe aussi les flux ouverts.
 
-FFmpeg et FFprobe 9.0.2 inspectent les pistes et préparent les copies compatibles H.264/AAC. Les pistes audio peuvent être sélectionnées et les sous-titres texte sont extraits en WebVTT. Les dialogues passent dans le lecteur sans charger de polices, de styles ASS ni de ressources externes. Les conversions sont mises en cache et analysées par Defender. Les versions et empreintes des moteurs sont dans `media-binaries.mjs` et [THIRD_PARTY_MEDIA.md](THIRD_PARTY_MEDIA.md).
+FFmpeg et FFprobe 9.1 inspectent les pistes et préparent les copies compatibles H.264/AAC. Les pistes audio peuvent être sélectionnées et les sous-titres texte sont extraits en WebVTT. Les dialogues passent dans le lecteur sans charger de polices, de styles ASS ni de ressources externes. Les conversions sont mises en cache et analysées par Defender. Les versions et empreintes des moteurs sont dans `media-binaries.mjs` et [THIRD_PARTY_MEDIA.md](THIRD_PARTY_MEDIA.md).
 
 Le journal `audit.jsonl` est chaîné par HMAC-SHA-256 et synchronisé sur disque. Il ne contient ni secrets, ni magnets, ni adresses de trackers. Il permet de détecter des modifications, mais pas de résister à un attaquant qui contrôle le compte Windows et la clé locale.
 
-La géolocalisation des pairs utilise la base embarquée de `geoip-lite`, hors ligne. Une base locale `GeoLite2-City.mmdb` peut être utilisée avec son lecteur MaxMind si les deux sont disponibles. Sans base utilisable, la position reste inconnue ; il n’y a pas de service GeoIP distant, de STUN ni de repli réseau.
+La carte charge la base embarquée de `geoip-lite` à la première demande de localisation des pairs. La liste des transferts demande uniquement les compteurs de pairs. Une base locale `GeoLite2-City.mmdb` peut être utilisée avec son lecteur MaxMind si les deux sont disponibles. Si aucune base n’est disponible, la position reste inconnue.
 
 Les adresses brutes des pairs ne sont envoyées ni à l’interface ni au journal. Un identifiant HMAC temporaire les remplace, avec une rotation toutes les quinze minutes. Les adresses privées et réservées sont filtrées et le nombre de pairs affichés est borné.
 

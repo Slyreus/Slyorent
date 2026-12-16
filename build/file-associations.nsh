@@ -3,6 +3,15 @@
   IfFileExists "$INSTDIR\resources\.runtime\engine\transmission-4.1.3\PFiles\Transmission\z.dll" 0 +2
   Delete "$INSTDIR\resources\.runtime\engine\transmission-4.1.3\PFiles\Transmission\z.dll"
 
+  ; Retirer uniquement les fichiers de l’ancien lecteur livrés avec Slyorrent.
+  ${If} ${FileExists} "$INSTDIR\resources\.runtime\media\ffmpeg-9.0.2\*.*"
+    Delete "$INSTDIR\resources\.runtime\media\ffmpeg-9.0.2\ffmpeg.exe"
+    Delete "$INSTDIR\resources\.runtime\media\ffmpeg-9.0.2\ffprobe.exe"
+    Delete "$INSTDIR\resources\.runtime\media\ffmpeg-9.0.2\LICENSE.txt"
+    Delete "$INSTDIR\resources\.runtime\media\ffmpeg-9.0.2\README.txt"
+    RMDir "$INSTDIR\resources\.runtime\media\ffmpeg-9.0.2"
+  ${EndIf}
+
   ; Proposer Slyorrent dans « Ouvrir avec » sans modifier le choix par défaut.
   WriteRegStr HKCU "Software\Classes\Slyorrent.Torrent" "" "Fichier BitTorrent"
   WriteRegStr HKCU "Software\Classes\Slyorrent.Torrent" "FriendlyTypeName" "Fichier BitTorrent"

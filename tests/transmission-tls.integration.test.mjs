@@ -38,9 +38,9 @@ test("libcurl vérifie TLS et décompresse les réponses avec zlib 1.4", { skip:
   for (const [certificate, expected] of [["server.crt", 0], ["other.crt", 60]]) {
     const { stdout } = await execute(shell, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.resolve("scripts/probe-engine-tls.ps1"), "-EngineDirectory", engine, "-Url", url, "-CaFile", path.join(root, certificate)], { windowsHide: true, timeout: 20_000 });
     const result = JSON.parse(stdout);
-    assert.match(result.openssl, /^OpenSSL 3\.5\.9\b/u);
-    assert.match(result.curl, /OpenSSL\/3\.5\.9\b/u);
-    assert.match(result.curl, /^libcurl\/8\.23\.0\b/u);
+    assert.match(result.openssl, /^OpenSSL 3\.5\.10\b/u);
+    assert.match(result.curl, /OpenSSL\/3\.5\.10\b/u);
+    assert.match(result.curl, /^libcurl\/8\.24\.0\b/u);
     assert.match(result.curl, /zlib\/1\.4(?:\s|$)/u);
     assert.equal(result.code, expected, result.error);
     if (expected === 0) {

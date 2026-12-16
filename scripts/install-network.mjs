@@ -14,7 +14,7 @@ import { NETWORK_COMPONENTS, NETWORK_DLLS, NETWORK_ENGINE_DIRECTORY, NETWORK_BUI
 const repository = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const runtime = path.join(repository, ".runtime");
 const downloads = path.join(runtime, "downloads", NETWORK_RELEASE_TAG);
-const source = path.join(runtime, "engine", "transmission-4.1.4", "PFiles", "Transmission");
+const source = path.join(runtime, "engine", "transmission-4.1.5", "PFiles", "Transmission");
 const patched = path.join(runtime, "engine", NETWORK_ENGINE_DIRECTORY);
 const sha256 = async file => createHash("sha256").update(await readFile(file)).digest("hex");
 async function privatePath(candidate) {
@@ -120,5 +120,5 @@ if (await lstat(patched).catch(() => null)) {
   }
   await verifyFiles(engine, trustedEngineFiles());
   await rename(stage, patched);
-  console.log("Transmission avec OpenSSL 3.5.9 et libcurl 8.23.0 préparé et vérifié.");
+  console.log("Transmission avec OpenSSL 3.5.10 et libcurl 8.24.0 préparé et vérifié.");
 }

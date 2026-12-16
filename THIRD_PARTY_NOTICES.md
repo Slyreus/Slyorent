@@ -2,32 +2,32 @@
 
 Slyorrent distribue plusieurs composants qui gardent leur licence d’origine. Ce fichier ne remplace pas leurs textes de licence, présents dans les paquets ou dans les liens source indiqués ici.
 
-## Transmission 4.1.4
+## Transmission 4.1.5
 
-Le moteur P2P utilise le daemon signé du paquet Windows x64 officiel Transmission 4.1.4 avec les DLL OpenSSL et libcurl décrites ci-dessous. Transmission est distribué sous GNU GPL v2 ou version ultérieure, avec certains composants sous licences compatibles.
+Le moteur P2P utilise le daemon signé du paquet Windows x64 officiel Transmission 4.1.5 avec les DLL OpenSSL et libcurl décrites ci-dessous. Transmission est distribué sous GNU GPL v2 ou version ultérieure, avec certains composants sous licences compatibles.
 
-- Projet et source exacte : https://github.com/transmission/transmission/tree/4.1.4
-- Publication officielle : https://github.com/transmission/transmission/releases/tag/4.1.4
-- Licence : https://github.com/transmission/transmission/blob/4.1.4/COPYING
-- SHA-256 du MSI utilisé : `cf51e5772f39a3ead3c8f763b689399b9b4b8b016a4c0ca68ab5d6c634be2e1c`
+- Projet et source exacte : https://github.com/transmission/transmission/tree/4.1.5
+- Publication officielle : https://github.com/transmission/transmission/releases/tag/4.1.5
+- Licence : https://github.com/transmission/transmission/blob/4.1.5/COPYING
+- SHA-256 du MSI utilisé : `207d227441a3a2109b9ab8497465a356aaea24a2dda59774165f30995176ae29`
 
-## OpenSSL 3.5.9, libcurl 8.23.0 et zlib 1.4
+## OpenSSL 3.5.10, libcurl 8.24.0 et zlib 1.4
 
 Les DLL OpenSSL et libcurl sont compilées pour Slyorrent depuis les archives officielles dont les empreintes sont épinglées. Libcurl intègre zlib 1.4. Les recettes de compilation sont dans `scripts/build-openssl.ps1` et `scripts/build-curl.ps1`. Les licences et la configuration du build accompagnent l’application. Les archives de sources et de bibliothèques sont jointes à la release.
 
-- OpenSSL : Apache-2.0 — https://github.com/openssl/openssl/releases/tag/openssl-3.5.9
-- curl : licence curl — https://github.com/curl/curl/releases/tag/curl-8_23_0
+- OpenSSL : Apache-2.0 — https://github.com/openssl/openssl/releases/tag/openssl-3.5.10
+- curl : licence curl — https://github.com/curl/curl/releases/tag/curl-8_24_0
 - zlib : licence zlib — https://github.com/madler/zlib/releases/tag/v1.4
 
-## FFmpeg et FFprobe 9.0.2
+## FFmpeg et FFprobe 9.1
 
-Le lecteur utilise les exécutables Windows x64 du build Gyan 9.0.2 Essentials, sous GNU GPL v3. Les fichiers de licence et de configuration du build sont conservés à côté des exécutables dans l’application installée. L’archive et chaque exécutable ont une empreinte SHA-256 épinglée ; aucun outil du PATH n’est utilisé.
+Le lecteur utilise les exécutables Windows x64 du build Gyan 9.1 Essentials, sous GNU GPL v3. Les fichiers de licence et de configuration du build sont conservés à côté des exécutables dans l’application installée. L’archive et chaque exécutable ont une empreinte SHA-256 épinglée ; aucun outil du PATH n’est utilisé.
 
 - Fournisseur : https://www.gyan.dev/ffmpeg/builds/
-- Binaires et textes de licence : https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2
-- Source FFmpeg exacte indiquée par le fournisseur : https://github.com/FFmpeg/FFmpeg/commit/946fcce07b
-- Licence FFmpeg : https://github.com/FFmpeg/FFmpeg/blob/946fcce07b/COPYING.GPLv3
-- SHA-256 de l’archive utilisée : `60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba`
+- Binaires et textes de licence : https://github.com/GyanD/codexffmpeg/releases/tag/9.1
+- Source FFmpeg exacte indiquée par le fournisseur : https://github.com/FFmpeg/FFmpeg/commit/74e4393595
+- Licence FFmpeg : https://github.com/FFmpeg/FFmpeg/blob/74e4393595/COPYING.GPLv3
+- SHA-256 de l’archive utilisée : `b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd`
 
 ## Interface et données locales
 

@@ -13,15 +13,15 @@ if ($PSVersionTable.PSEdition -eq 'Desktop') {
 
 $repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $runtime = Join-Path $repository '.runtime'
-$media = Join-Path $runtime 'media\ffmpeg-9.0.2'
-$archive = Join-Path $runtime 'downloads\ffmpeg-9.0.2-essentials_build.zip'
-$archiveHash = '60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba'
-$source = 'https://github.com/GyanD/codexffmpeg/releases/download/9.0.2/ffmpeg-9.0.2-essentials_build.zip'
+$media = Join-Path $runtime 'media\ffmpeg-9.1'
+$archive = Join-Path $runtime 'downloads\ffmpeg-9.1-essentials_build.zip'
+$archiveHash = 'b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd'
+$source = 'https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip'
 $files = @(
-    @{ Entry='bin/ffmpeg.exe'; Name='ffmpeg.exe'; Hash='3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec' },
-    @{ Entry='bin/ffprobe.exe'; Name='ffprobe.exe'; Hash='f0d36ecbbdd3bcfac3efa078c96c7271c2e68b3810595552ac3b7f17e9a65c52' },
+    @{ Entry='bin/ffmpeg.exe'; Name='ffmpeg.exe'; Hash='ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07' },
+    @{ Entry='bin/ffprobe.exe'; Name='ffprobe.exe'; Hash='df0199f606faa88e9ad192732a7c3987acfb647663534c297772e17730611a08' },
     @{ Entry='LICENSE'; Name='LICENSE.txt'; Hash='8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903' },
-    @{ Entry='README.txt'; Name='README.txt'; Hash='0342de6bb39dd421cbec2c00d89ad274b640d75ad3f2cab09ffd647ce2d8f949' }
+    @{ Entry='README.txt'; Name='README.txt'; Hash='693a04eb542211fceb84169b073578311c0fed751d716ff90806e0818c71e780' }
 )
 
 function Assert-PrivateRuntimePath([string]$target) {
@@ -50,7 +50,7 @@ foreach ($item in $files) {
     Assert-PrivateRuntimePath $target
     if (-not (Test-Hash $target $item.Hash)) { $complete = $false }
 }
-if ($complete) { Write-Host 'FFmpeg et FFprobe 9.0.2 deja presents et verifies.'; exit 0 }
+if ($complete) { Write-Host 'FFmpeg et FFprobe 9.1 deja presents et verifies.'; exit 0 }
 if (-not (Test-Hash $archive $archiveHash)) {
     $partial = $archive + '.download'
     Assert-PrivateRuntimePath $partial
@@ -67,7 +67,7 @@ try {
         Assert-PrivateRuntimePath $target
         if (Test-Hash $target $item.Hash) { continue }
         if (Test-Path -LiteralPath $target) { throw ('Fichier media inattendu : ' + $item.Name) }
-        $entry = $zip.GetEntry('ffmpeg-9.0.2-essentials_build/' + $item.Entry)
+        $entry = $zip.GetEntry('ffmpeg-9.1-essentials_build/' + $item.Entry)
         if ($null -eq $entry) { throw ('Entree media absente : ' + $item.Name) }
         $temporary = $target + '.' + [Guid]::NewGuid().ToString('N') + '.tmp'
         Assert-PrivateRuntimePath $temporary
@@ -76,4 +76,4 @@ try {
         Move-Item -LiteralPath $temporary -Destination $target
     }
 } finally { $zip.Dispose() }
-Write-Host 'FFmpeg et FFprobe 9.0.2 installes et verifies.'
+Write-Host 'FFmpeg et FFprobe 9.1 installes et verifies.'

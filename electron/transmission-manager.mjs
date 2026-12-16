@@ -7,7 +7,7 @@ import { TransmissionRpcClient } from "./transmission-rpc.mjs";
 import { canonicalPathWithoutLinks, UnsafePathError } from "./safe-path.mjs";
 import { NETWORK_DLLS, NETWORK_ENGINE_DIRECTORY } from "./network-runtime.mjs";
 
-const EXPECTED_DAEMON_SHA256 = "1ce3ebd74e4067962bfd04e8cbe6c891ec8f12d64bcc2dc908762520fc2a8816";
+const EXPECTED_DAEMON_SHA256 = "6071fec1829c092c88644cae48ba5c4983f310841597e776d4bedc08d4f10f5b";
 const ENGINE_RELATIVE_PATH = path.join(".runtime", "engine", NETWORK_ENGINE_DIRECTORY, "PFiles", "Transmission", "transmission-daemon.exe");
 // Conserver le chemin installé pour préserver les autorisations réseau existantes.
 const PACKAGED_ENGINE_RELATIVE_PATH = path.join(".runtime", "engine", "transmission-4.1.3", "PFiles", "Transmission", "transmission-daemon.exe");
@@ -319,7 +319,7 @@ export class TransmissionManager {
       await verifyEngineDlls(path.dirname(resolved));
       return resolved;
     }
-    throw new Error(`Transmission 4.1.4 est introuvable dans ${ENGINE_RELATIVE_PATH}.`);
+    throw new Error(`Transmission 4.1.5 est introuvable dans ${ENGINE_RELATIVE_PATH}.`);
   }
 
   async start() {
@@ -448,7 +448,7 @@ export class TransmissionManager {
     try {
       const session = await this.#rpc.waitUntilReady({ timeoutMs: 20_000 });
       if (!String(session.rpc_version_semver || "").startsWith("6.")) throw new Error(`Version RPC Transmission incompatible: ${session.rpc_version_semver || "inconnue"}.`);
-      if (!String(session.version || "").startsWith("4.1.4")) throw new Error(`Version Transmission inattendue: ${session.version || "inconnue"}.`);
+      if (!String(session.version || "").startsWith("4.1.5")) throw new Error(`Version Transmission inattendue: ${session.version || "inconnue"}.`);
       this.#version = session.version;
       this.#rpcVersion = session.rpc_version_semver;
       this.#rpcReady = true;
