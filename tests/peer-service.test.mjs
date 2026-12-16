@@ -37,7 +37,7 @@ function fixtureTorrent() {
   };
 }
 
-function harness() {
+function harness(loadPeerTelemetry) {
   const calls = [];
   const torrent = fixtureTorrent();
   const manager = {
@@ -49,7 +49,7 @@ function harness() {
     manager,
     audit: { append: async () => undefined },
     mediaVault: { revokeTorrent() {} },
-    peerTelemetry: new PeerTelemetry({ secret: Buffer.alloc(32, 7), clock: () => 1_000, lookup: () => ({ country: "US", city: "Mountain View", ll: [37.4, -122.1] }), providerName: "fixture" }),
+    loadPeerTelemetry: loadPeerTelemetry ?? (() => new PeerTelemetry({ secret: Buffer.alloc(32, 7), clock: () => 1_000, lookup: () => ({ country: "US", city: "Mountain View", ll: [37.4, -122.1] }), providerName: "fixture" })),
     selfLocator: async () => expectedLocation,
   });
   return { service, calls, expectedLocation };
@@ -64,6 +64,21 @@ test("TorrentService.list demande les pairs RPC réels sans exposer leur adresse
   assert.equal(listed[0].peers[0].rateDownload, 2_000);
   assert.equal(listed[0].peers[0].rateUpload, 500);
   assert.doesNotMatch(JSON.stringify(listed), /8\.8\.8\.8|"address"|"port"/u);
+});
+
+test("charger la base géographique une fois, à la première demande de la carte", async () => {
+  let loads = 0;
+  const { service, calls } = harness(async () => {
+    loads++;
+    return new PeerTelemetry();
+  });
+  const [torrent] = await service.list({ includePeers: false });
+  assert.equal(calls[0].params.fields.includes("peers"), false);
+  assert.equal(torrent.peersConnected, 1);
+  assert.deepEqual(torrent.peers, []);
+  assert.equal(loads, 0);
+  await Promise.all([service.peerSnapshot(), service.peerSnapshot()]);
+  assert.equal(loads, 1);
 });
 
 test("peerSnapshot utilise un RPC minimal et renvoie un snapshot plat borné", async () => {

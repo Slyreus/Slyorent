@@ -109,10 +109,12 @@ function validProgress(value) {
     : null;
 }
 
+let frenchRegions;
 function countryName(countryCode) {
   if (!countryCode) return null;
   try {
-    return safeText(new Intl.DisplayNames(["fr"], { type: "region" }).of(countryCode), MAX_COUNTRY_LENGTH) || countryCode;
+    frenchRegions ??= new Intl.DisplayNames(["fr"], { type: "region" });
+    return safeText(frenchRegions.of(countryCode), MAX_COUNTRY_LENGTH) || countryCode;
   } catch {
     return countryCode;
   }

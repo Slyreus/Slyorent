@@ -177,6 +177,26 @@ function compareNullableNumber(left: number | null, right: number | null) {
   return left - right;
 }
 
+// Les débits, le ratio et les compteurs évoluent indépendamment de la médiathèque.
+export function sameLibraryContents(previous: readonly MediaTorrentInput[], next: readonly MediaTorrentInput[]) {
+  if (previous === next) return true;
+  return previous.length === next.length && previous.every((torrent, index) => {
+    const updated = next[index];
+    if (torrent.id !== updated.id || torrent.hash !== updated.hash || torrent.name !== updated.name
+      || torrent.addedAt !== updated.addedAt || torrent.status !== updated.status
+      || ((torrent.percentDone ?? 0) >= .999999) !== ((updated.percentDone ?? 0) >= .999999)) return false;
+    if (torrent.files === updated.files) return true;
+    const files = torrent.files ?? [];
+    const incoming = updated.files ?? [];
+    return files.length === incoming.length && files.every((file, position) => {
+      const current = incoming[position];
+      return file.index === current.index && file.name === current.name && file.length === current.length
+        && file.wanted === current.wanted && file.media === current.media && file.scanStatus === current.scanStatus
+        && (file.bytesCompleted >= file.length) === (current.bytesCompleted >= current.length);
+    });
+  });
+}
+
 /** Regroupe d’abord par torrent, puis série et saison, sans inventer de métadonnées réseau. */
 export function buildMediaLibrary(torrents: readonly MediaTorrentInput[], query = ""): TorrentMediaGroup[] {
   const needle = folded(query.trim());
@@ -274,7 +294,8 @@ export function flattenPlayableSeries(group: TorrentMediaGroup, seriesKey: strin
 /** Relier les saisons locales d'une série sans rejouer les copies du même épisode. */
 export function buildPlaybackQueue(episodes: readonly MediaEpisode[], current: MediaEpisode) {
   const episodic = current.episodeNumber !== null;
-  const candidates = episodes.filter((episode) => episode.playable && episode.kind === current.kind && canonicalMediaTitle(episode.seriesTitle) === canonicalMediaTitle(current.seriesTitle)
+  const seriesTitle = canonicalMediaTitle(current.seriesTitle);
+  const candidates = episodes.filter((episode) => episode.playable && episode.kind === current.kind && canonicalMediaTitle(episode.seriesTitle) === seriesTitle
     && (episodic ? episode.episodeNumber !== null : episode.torrentId === current.torrentId));
   const selected = new Map<string, MediaEpisode>();
   for (const episode of candidates) {

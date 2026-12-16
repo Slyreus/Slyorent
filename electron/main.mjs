@@ -147,7 +147,7 @@ function registerIpc({ mainWindow, renderer, service, manager, audit, sharingHis
       await shell.openExternal(RELEASE_PAGE);
       return { ok: true };
     }],
-    ["list", async () => service.list()],
+    ["list", async ({ includePeers }) => service.list({ includePeers: includePeers !== false })],
     ["globalSharing", async () => service.globalSharing()],
     ["setGlobalSharing", async (params) => service.setGlobalSharing(params)],
     ["sharingDiagnostics", async () => service.sharingDiagnostics()],
@@ -321,9 +321,9 @@ async function bootstrap() {
   const watchHistory = await new WatchHistory(path.join(app.getPath("userData"), "watch-history.json")).initialize();
   const libraryPreferences = await new LibraryPreferences(path.join(app.getPath("userData"), "library-preferences.json")).initialize();
   const mediaAdapter = await new MediaAdapter({ cacheDirectory: path.join(app.getPath("userData"), "media-cache"), isFileInUse: (filePath) => mediaVault.isFileInUse(filePath) }).initialize();
-  const peerTelemetry = await createDefaultPeerTelemetry({ databasePath: path.join(app.getAppPath(), ".runtime", "geoip", "GeoLite2-City.mmdb") });
+  const loadPeerTelemetry = () => createDefaultPeerTelemetry({ databasePath: path.join(app.getAppPath(), ".runtime", "geoip", "GeoLite2-City.mmdb") });
   const contentRegistry = new ContentRegistry(path.join(app.getPath("userData"), "content-security"));
-  const service = new TorrentService({ manager, audit, mediaVault, mediaAdapter, peerTelemetry, contentRegistry });
+  const service = new TorrentService({ manager, audit, mediaVault, mediaAdapter, loadPeerTelemetry, contentRegistry });
   let castSleepBlocker;
   const cast = new CastService({ service, vault: mediaVault, history: watchHistory, audit, sleep: (active) => {
     if (active && castSleepBlocker === undefined) castSleepBlocker = powerSaveBlocker.start("prevent-app-suspension");

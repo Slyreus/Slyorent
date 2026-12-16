@@ -19,11 +19,12 @@ const TORRENT_FIELDS = [
   "id", "hash_string", "name", "status", "percent_done", "metadata_percent_complete", "added_date",
   "rate_download", "rate_upload", "eta", "upload_ratio", "uploaded_ever", "downloaded_ever",
   "seconds_seeding", "size_when_done", "peers_connected", "error_string", "is_private",
-  "download_dir", "files", "file_stats", "trackers", "peers", "recheck_progress",
+  "download_dir", "files", "file_stats", "trackers", "recheck_progress",
   "peers_getting_from_us", "peers_sending_to_us", "tracker_stats",
   "upload_limited", "upload_limit", "seed_ratio_mode", "seed_ratio_limit", "seed_idle_mode", "seed_idle_limit",
   "bandwidth_priority", "peer_limit", "honors_session_limits", "is_stalled", "queue_position",
 ];
+const TORRENT_FIELDS_WITH_PEERS = [...TORRENT_FIELDS, "peers"];
 const PEER_SNAPSHOT_FIELDS = ["id", "name", "peers"];
 
 const STATUS_NAMES = new Map([
@@ -201,6 +202,7 @@ export class TorrentService {
   #mediaPreparations = new Map();
   #mediaCancellations = new Map();
   #peerTelemetry;
+  #loadPeerTelemetry;
   #selfLocator;
   #scanRecords = new Map();
   #scanningIds = new Set();
@@ -223,7 +225,8 @@ export class TorrentService {
     audit,
     mediaVault,
     mediaAdapter = null,
-    peerTelemetry = new PeerTelemetry(),
+    peerTelemetry,
+    loadPeerTelemetry = () => new PeerTelemetry(),
     selfLocator = locateSelfWithWindows,
     defenderHealthCheck = defenderHealth,
     scanFile = scanFileWithDefender,
@@ -237,6 +240,7 @@ export class TorrentService {
     this.#mediaVault = mediaVault;
     this.#mediaAdapter = mediaAdapter;
     this.#peerTelemetry = peerTelemetry;
+    this.#loadPeerTelemetry = loadPeerTelemetry;
     this.#selfLocator = selfLocator;
     this.#defenderHealth = defenderHealthCheck;
     this.#scanFile = scanFile;
@@ -1070,16 +1074,24 @@ export class TorrentService {
     return torrent;
   }
 
-  async list() {
-    const response = await this.#manager.rpc.call("torrent_get", { fields: TORRENT_FIELDS });
+  #getPeerTelemetry() {
+    // Partager le premier chargement de la base locale entre les demandes simultanées.
+    this.#peerTelemetry ??= this.#loadPeerTelemetry();
+    return this.#peerTelemetry;
+  }
+
+  async list({ includePeers = true } = {}) {
+    const fields = includePeers ? TORRENT_FIELDS_WITH_PEERS : TORRENT_FIELDS;
+    const response = await this.#manager.rpc.call("torrent_get", { fields });
     const torrents = Array.isArray(response.torrents) ? response.torrents : [];
-    const telemetry = this.#peerTelemetry.normalizeTorrents(torrents);
+    if (!includePeers) return torrents.map((torrent) => this.#normalized(torrent));
+    const telemetry = (await this.#getPeerTelemetry()).normalizeTorrents(torrents);
     return torrents.map((torrent) => this.#normalized(torrent, telemetry.peersByTorrentId.get(Number(torrent.id)) || []));
   }
 
   async peerSnapshot() {
     const response = await this.#manager.rpc.call("torrent_get", { fields: PEER_SNAPSHOT_FIELDS });
-    return this.#peerTelemetry.snapshot(response.torrents);
+    return (await this.#getPeerTelemetry()).snapshot(response.torrents);
   }
 
   async locateSelf() {

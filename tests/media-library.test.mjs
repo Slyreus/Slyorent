@@ -5,6 +5,7 @@ import {
   buildPlaybackQueue,
   flattenPlayableSeries,
   parseMediaIdentity,
+  sameLibraryContents,
 } from "../lib/media-library.ts";
 
 function mediaFile(index, name, overrides = {}) {
@@ -29,6 +30,19 @@ function torrent(id, name, files, overrides = {}) {
     files,
   };
 }
+
+test("actualiser la médiathèque à la fin du téléchargement et pour chaque changement de validation", () => {
+  const files = [mediaFile(0, "S01E02.mkv")];
+  const previous = [torrent(1, "Exemple", files)];
+  const next = structuredClone(previous);
+  next[0].uploadRatio = 1.5;
+  assert.equal(sameLibraryContents(previous, next), true);
+  next[0].files[0].scanStatus = "stale";
+  assert.equal(sameLibraryContents(previous, next), false);
+  next[0].files[0].scanStatus = "clean";
+  next[0].files[0].bytesCompleted = 900;
+  assert.equal(sameLibraryContents(previous, next), false);
+});
 
 test("analyse S01E02 et retire les marqueurs techniques du titre affiché", () => {
   assert.deepEqual(

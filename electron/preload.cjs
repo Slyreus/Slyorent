@@ -18,7 +18,7 @@ async function invoke(method, params = {}) {
 const api = Object.freeze({
   status: () => invoke("status"),
   openReleasePage: () => invoke("openReleasePage"),
-  list: () => invoke("list"),
+  list: (options) => invoke("list", { includePeers: options?.includePeers !== false }),
   globalSharing: () => invoke("globalSharing"),
   setGlobalSharing: (options) => invoke("setGlobalSharing", options),
   sharingDiagnostics: () => invoke("sharingDiagnostics"),

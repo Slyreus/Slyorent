@@ -256,7 +256,7 @@ declare global {
     secuTorrent?: Readonly<{
       status(): Promise<SecuTorrentStatus>;
       openReleasePage(): Promise<{ ok: true }>;
-      list(): Promise<SecuTorrentTorrent[]>;
+      list(options?: { includePeers?: boolean }): Promise<SecuTorrentTorrent[]>;
       globalSharing(): Promise<SecuTorrentGlobalSharing>;
       setGlobalSharing(options: SecuTorrentGlobalSharing): Promise<SecuTorrentGlobalSharingResult>;
       sharingDiagnostics(): Promise<SecuTorrentSharingDiagnostics>;

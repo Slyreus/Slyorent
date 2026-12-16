@@ -15,29 +15,41 @@ export function titleKey(episode: MediaEpisode) {
   const title = canonicalMediaTitle(titleOf(episode)).slice(0, 350);
   return `${categoryOf(episode)}:${title || "sans titre"}`;
 }
-export function matchesSearch(episode: MediaEpisode, query: string) {
-  const season = episode.seasonNumber, number = episode.episodeNumber;
-  let exactMatch = true;
+function parseSearch(query: string) {
+  const seasons = new Set<number>();
+  const episodes = new Set<number>();
   const remaining = normalizeSearch(query)
+    .replace(/\b(\d{1,2})x(\d{1,3})\b/gu, "s$1e$2")
     .replace(/\bs(?:aison|eason)?\s*(\d{1,2})(?:\s*e(?:pisode|p)?\s*(\d{1,3}))?\b/gu, (_match, s: string, e?: string) => {
-      if (season !== Number(s) || (e !== undefined && number !== Number(e))) exactMatch = false;
+      seasons.add(Number(s));
+      if (e !== undefined) episodes.add(Number(e));
       return " ";
     })
     .replace(/\b(?:episode|ep|e)\s*(\d{1,3})\b/gu, (_match, e: string) => {
-      if (number !== Number(e)) exactMatch = false;
+      episodes.add(Number(e));
       return " ";
     });
-  if (!exactMatch) return false;
+  return { seasons, episodes, words: remaining.split(/\s+/u).filter(Boolean) };
+}
+function matchesParsedSearch(episode: MediaEpisode, search: ReturnType<typeof parseSearch>) {
+  const season = episode.seasonNumber, number = episode.episodeNumber;
+  if (search.seasons.size && (season === null || search.seasons.size > 1 || !search.seasons.has(season))) return false;
+  if (search.episodes.size && (number === null || search.episodes.size > 1 || !search.episodes.has(number))) return false;
+  if (!search.words.length) return true;
   const terms = [titleOf(episode), episode.episodeTitle, episode.torrentName, episode.fileName, episode.extension, episode.kind, categoryOf(episode),
     season !== null ? `saison ${season} season ${season} s${season} s${String(season).padStart(2, "0")}` : "hors saison",
     number !== null ? `episode ${number} ep ${number} e${number} e${String(number).padStart(2, "0")}` : "film",
     season !== null && number !== null ? `s${season}e${number} s${String(season).padStart(2, "0")}e${String(number).padStart(2, "0")}` : "",
   ];
   const haystack = normalizeSearch(terms.join(" "));
-  return remaining.trim().split(/\s+/u).every((term) => haystack.includes(term));
+  return search.words.every((term) => haystack.includes(term));
+}
+export function matchesSearch(episode: MediaEpisode, query: string) {
+  return matchesParsedSearch(episode, parseSearch(query));
 }
 export function filterCatalog(episodes: readonly MediaEpisode[], filters: CatalogFilters, history: WatchHistory, favorites: readonly string[]) {
   const favoriteSet = new Set(favorites);
+  const search = parseSearch(filters.query);
   return episodes.filter((episode) => {
     if (filters.category !== "all" && categoryOf(episode) !== filters.category) return false;
     if (filters.torrent && String(episode.torrentId) !== filters.torrent) return false;
@@ -46,7 +58,7 @@ export function filterCatalog(episodes: readonly MediaEpisode[], filters: Catalo
     if (filters.availability === "ready" && !episode.playable || filters.availability === "pending" && episode.playable) return false;
     const record = history[episode.watchKey];
     if (filters.watch === "continue" && !canResume(record) || filters.watch === "completed" && !record?.completed || filters.watch === "unwatched" && (record?.completed || canResume(record))) return false;
-    return matchesSearch(episode, filters.query);
+    return matchesParsedSearch(episode, search);
   });
 }
 export function naturalOrder(a: MediaEpisode, b: MediaEpisode) {

@@ -33,8 +33,8 @@ test("réunir les saisons et conserver les films distincts dans un pack", () => 
 
 test("rechercher plusieurs mots et reconnaître exactement saison et épisode", () => {
   const episode = episodes.find((e) => e.seasonNumber === 2 && e.episodeNumber === 3);
-  for (const query of ["morty ete", "Eté S02E03", "morty s2 e3", "saison 2 épisode 3", "season 2 ep 3", "s2e03", "mkv spatial"]) assert.equal(matchesSearch(episode, query), true, query);
-  for (const query of ["saison 3", "saison 1 episode 3", "S02E13", "e13", "E30", "ete disparu"]) assert.equal(matchesSearch(episode, query), false, query);
+  for (const query of ["morty ete", "Eté S02E03", "morty s2 e3", "saison 2 épisode 3", "season 2 ep 3", "s2e03", "mkv spatial", "été 2x03"]) assert.equal(matchesSearch(episode, query), true, query);
+  for (const query of ["saison 3", "saison 1 episode 3", "S02E13", "e13", "E30", "ete disparu", "2x13", "2x03 e2"]) assert.equal(matchesSearch(episode, query), false, query);
   assert.equal(filterCatalog(episodes, { ...EMPTY_FILTERS, query: "saison 2" }, {}, []).length, 2);
   assert.equal(matchesSearch(episode, ""), true);
 });

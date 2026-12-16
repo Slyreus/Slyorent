@@ -290,7 +290,7 @@ export default function Home() {
     try {
       await refreshQueue.current.run(async () => {
         const api = getBridge();
-        const [nextDaemon, nextTorrents, nextGlobalSharing] = await Promise.all([api.status(), api.list(), api.globalSharing()]);
+        const [nextDaemon, nextTorrents, nextGlobalSharing] = await Promise.all([api.status(), api.list({ includePeers: false }), api.globalSharing()]);
         setDaemon(normalizeStatus(nextDaemon));
         setTorrents(Array.isArray(nextTorrents) ? nextTorrents : []);
         setGlobalSharing(nextGlobalSharing);
@@ -684,7 +684,7 @@ export default function Home() {
         <section className="panel transfer-list"><div className="list-head"><div><h2>{filtered.length} torrent{filtered.length > 1 ? "s" : ""}</h2><span>Actifs {stats.active} · ↓ {formatRate(stats.rateDownload)} · ↑ {formatRate(stats.rateUpload)} · total ↑ {formatBytes(stats.uploaded)}</span></div><span className="live-indicator"><i /> DIRECT</span></div>{filtered.length ? filtered.map((torrent) => <TransferRow key={torrent.id} torrent={torrent} />) : <EmptyState icon={HardDrive} title={query ? "Aucun résultat" : "File vide"} text={query ? "Aucun torrent correspondant." : "Les nouveaux torrents apparaissent ici en pause."} />}</section>
       </>}
 
-      {activeView === "library" && <MediaLibraryView torrents={torrents} initialQuery={query} onQueryChange={setQuery} downloadDirectory={daemon.downloadDir || ""} onDirectoryChanged={() => void refresh()} onNotice={notify} />}
+      {activeView === "library" && <MediaLibraryView torrents={torrents} initialQuery={query} onQueryChange={setQuery} downloadDirectory={daemon.downloadDir || ""} onDirectoryChanged={refresh} onNotice={notify} />}
 
       {activeView === "map" && <>
         <ViewHeader

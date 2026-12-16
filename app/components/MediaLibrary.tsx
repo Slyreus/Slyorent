@@ -1,8 +1,8 @@
 "use client";
 
 import { ArrowDownWideNarrow, ArrowLeft, ArrowUpWideNarrow, Check, ChevronDown, ChevronRight, CirclePlay, Film, FolderCog, FolderOpen, LayoutGrid, Library, List, LoaderCircle, LockKeyhole, Music2, ScanSearch, Search, ShieldCheck, SlidersHorizontal, Star, Tv, X } from "lucide-react";
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { buildMediaLibrary, buildPlaybackQueue, type MediaEpisode, type TorrentMediaGroup } from "../../lib/media-library";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { buildMediaLibrary, buildPlaybackQueue, sameLibraryContents, type MediaEpisode, type TorrentMediaGroup } from "../../lib/media-library";
 import { EMPTY_FILTERS, filterCatalog, formatLibrarySize, groupCatalog, nextToWatch, sortCatalog, titleKey, titleOf, type CatalogFilters, type CatalogGroup } from "../../lib/library-catalog";
 import { LIBRARY_DEFAULTS, type LibraryPreferencePatch, type LibraryPreferences } from "../../electron/library-preferences-schema.mjs";
 import { canResume, formatMediaTime, MediaPlaybackSession, watchPercentage, type WatchRecord } from "../../lib/media-playback";
@@ -26,7 +26,13 @@ const CATEGORY_LABELS = { all: "Tous les médias", series: "Séries", movie: "Fi
 const flatten = (groups: TorrentMediaGroup[]) => groups.flatMap((group) => group.series.flatMap((series) => series.seasons.flatMap((season) => season.episodes)));
 const readableError = (error: unknown) => error instanceof Error ? error.message : "Action indisponible.";
 
-export function MediaLibraryView({ torrents, bridge, initialQuery = "", onQueryChange, downloadDirectory = "", onDirectoryChanged, onNotice, className = "" }: MediaLibraryProps) {
+export const MediaLibraryView = memo(MediaLibrary, (previous, next) =>
+  previous.bridge === next.bridge && previous.initialQuery === next.initialQuery
+  && previous.onQueryChange === next.onQueryChange && previous.downloadDirectory === next.downloadDirectory
+  && previous.onDirectoryChanged === next.onDirectoryChanged && previous.onNotice === next.onNotice
+  && previous.className === next.className && sameLibraryContents(previous.torrents, next.torrents));
+
+function MediaLibrary({ torrents, bridge, initialQuery = "", onQueryChange, downloadDirectory = "", onDirectoryChanged, onNotice, className = "" }: MediaLibraryProps) {
   const [filters, setFilters] = useState<CatalogFilters>({ ...EMPTY_FILTERS, query: initialQuery });
   const [preferences, setPreferences] = useState<LibraryPreferences>({ ...LIBRARY_DEFAULTS, favorites: [] });
   const preferencesRef = useRef(preferences), preferenceRevision = useRef(0);
@@ -89,17 +95,40 @@ export function MediaLibraryView({ torrents, bridge, initialQuery = "", onQueryC
   const allGroups = useMemo(() => preferences.groupBy === "torrent" ? groupCatalog(allEpisodes, "torrent", preferences, history) : allTitles, [allEpisodes, preferences, history, allTitles]);
   const detail = detailKey ? allGroups.find((group) => group.key === detailKey) : undefined;
   const scoped = detailKey ? detail?.episodes ?? NO_EPISODES : allEpisodes;
-  const filtered = useMemo(() => filterCatalog(scoped, { ...filters, query: deferredQuery }, history, preferences.favorites), [scoped, filters, deferredQuery, history, preferences.favorites]);
-  const ordered = useMemo(() => sortCatalog(filtered, preferences, history), [filtered, preferences, history]);
-  const groups = useMemo(() => groupCatalog(filtered, preferences.groupBy === "torrent" ? "torrent" : "title", preferences, history), [filtered, preferences, history]);
+  const activeFilterCount = Number(Boolean(deferredQuery)) + Number(filters.category !== "all") + Number(filters.watch !== "all") + Number(filters.availability !== "all") + Number(filters.favoritesOnly) + Number(Boolean(filters.torrent)) + Number(Boolean(filters.season));
+  const filtered = useMemo(() => activeFilterCount
+    ? filterCatalog(scoped, { ...filters, query: deferredQuery }, history, preferences.favorites)
+    : scoped, [activeFilterCount, scoped, filters, deferredQuery, history, preferences.favorites]);
+  const showCards = preferences.view === "titles" && !detailKey;
+  const groupedList = !showCards && !detailKey && preferences.groupBy !== "none";
+  const groups = useMemo(() => {
+    if (!showCards && !groupedList) return [];
+    if (filtered === allEpisodes) return allGroups;
+    return groupCatalog(filtered, preferences.groupBy === "torrent" ? "torrent" : "title", preferences, history);
+  }, [showCards, groupedList, filtered, allEpisodes, allGroups, preferences, history]);
+  const visibleRows = useMemo(() => showCards || groupedList ? [] : sortCatalog(filtered, preferences, history).slice(0, limit),
+    [showCards, groupedList, filtered, preferences, history, limit]);
+  const visibleGroups = useMemo(() => {
+    if (!groupedList) return [];
+    const result = [];
+    let remaining = limit;
+    for (const group of groups) {
+      const rows = sortCatalog(group.episodes, preferences, history).slice(0, remaining);
+      result.push({ group, rows });
+      remaining -= rows.length;
+      if (remaining === 0) break;
+    }
+    return result;
+  }, [groupedList, groups, preferences, history, limit]);
   const continuing = allEpisodes.filter((episode) => episode.playable && canResume(history[episode.watchKey])).sort((a, b) => history[b.watchKey].updatedAt - history[a.watchKey].updatedAt);
   const availableSeasons = [...new Set(scoped.filter((episode) => !filters.torrent || String(episode.torrentId) === filters.torrent).map((episode) => episode.seasonNumber).filter((value) => value !== null))].sort((a, b) => a - b);
-  const scopedTorrents = library.filter((group) => scoped.some((episode) => episode.torrentId === group.torrentId));
-  const activeFilterCount = Number(Boolean(query)) + Number(filters.category !== "all") + Number(filters.watch !== "all") + Number(filters.availability !== "all") + Number(filters.favoritesOnly) + Number(Boolean(filters.torrent)) + Number(Boolean(filters.season));
-  const showCards = preferences.view === "titles" && !detailKey;
-  const itemCount = showCards ? groups.length : ordered.length;
-  const visibleListKeys = new Set((!detailKey && preferences.groupBy !== "none" ? groups.flatMap((group) => sortCatalog(group.episodes, preferences, history)) : ordered).slice(0, limit).map((item) => item.key));
-  const playlist = selected ? buildPlaybackQueue(allEpisodes, selected.episode) : [];
+  const scopedTorrents = useMemo(() => {
+    if (!detailKey) return library;
+    const ids = new Set(scoped.map(episode => episode.torrentId));
+    return library.filter(group => ids.has(group.torrentId));
+  }, [detailKey, library, scoped]);
+  const itemCount = showCards ? groups.length : filtered.length;
+  const playlist = useMemo(() => selected ? buildPlaybackQueue(allEpisodes, selected.episode) : [], [allEpisodes, selected]);
   const playlistIndex = playlist.findIndex((episode) => episode.key === selected?.episode.key);
   const readyCount = allEpisodes.filter((episode) => episode.playable).length;
 
@@ -171,7 +200,14 @@ export function MediaLibraryView({ torrents, bridge, initialQuery = "", onQueryC
     </div>
     {detail && availableSeasons.length > 0 && <div className="sly-catalog-seasons" role="group" aria-label="Saisons"><button type="button" aria-pressed={!filters.season} onClick={() => changeFilters({ season: "" })}>Tout</button>{availableSeasons.map((number) => <button type="button" key={number} aria-pressed={filters.season === String(number)} onClick={() => changeFilters({ season: String(number) })}>{number === 0 ? "Spéciaux" : `Saison ${number}`}</button>)}</div>}
     <div className="sly-catalog-results"><span role="status" aria-live="polite">{itemCount} {showCards ? `titre${itemCount > 1 ? "s" : ""}` : `fichier${itemCount > 1 ? "s" : ""}`}{filtered.length !== allEpisodes.length ? ` · ${filtered.length} / ${allEpisodes.length} fichiers` : ""}</span>{activeFilterCount > 0 && <div className="sly-catalog-active-filters">{query && <button type="button" onClick={() => changeFilters({ query: "" })}>« {query} » <X size={12} /></button>}{filters.watch !== "all" && <button type="button" onClick={() => changeFilters({ watch: "all" })}>{filters.watch === "continue" ? "À reprendre" : filters.watch === "completed" ? "Terminés" : "Non vus"}<X size={12} /></button>}{filters.availability !== "all" && <button type="button" onClick={() => changeFilters({ availability: "all" })}>{filters.availability === "ready" ? "Prêts" : "En attente"}<X size={12} /></button>}{filters.torrent && <button type="button" onClick={() => changeFilters({ torrent: "", season: "" })}>Torrent filtré<X size={12} /></button>}{filters.season && <button type="button" onClick={() => changeFilters({ season: "" })}>Saison {filters.season}<X size={12} /></button>}<button type="button" className="sly-catalog-reset" onClick={resetFilters}>Tout effacer</button></div>}</div>
-    {showCards ? <div className="sly-catalog-grid">{groups.slice(0, limit).map(renderCard)}</div> : <div className="sly-catalog-list-sections">{preferences.groupBy === "none" || detailKey ? <div className="sly-media-list">{ordered.slice(0, limit).map(renderRow)}</div> : groups.map((group) => { const visible = sortCatalog(group.episodes.filter((item) => visibleListKeys.has(item.key)), preferences, history); return visible.length > 0 && <section key={group.key} className="sly-catalog-list-group"><h3>{group.title}<span>{group.episodes.length} fichiers</span></h3><div className="sly-media-list">{visible.map(renderRow)}</div></section>; })}</div>}
+    {showCards ? <div className="sly-catalog-grid">{groups.slice(0, limit).map(renderCard)}</div> :
+      <div className="sly-catalog-list-sections">
+        {groupedList ? visibleGroups.map(({ group, rows }) =>
+          <section key={group.key} className="sly-catalog-list-group">
+            <h3>{group.title}<span>{group.episodes.length} fichiers</span></h3>
+            <div className="sly-media-list">{rows.map(renderRow)}</div>
+          </section>) : <div className="sly-media-list">{visibleRows.map(renderRow)}</div>}
+      </div>}
     {itemCount > limit && <button className="sly-media-load-more" type="button" onClick={() => setLimit((value) => value + PAGE_SIZE)}>Afficher la suite · {itemCount - limit}</button>}
     {itemCount === 0 && <div className="sly-media-empty"><Search size={28} /><h2>{allEpisodes.length ? "Aucun résultat" : "La médiathèque est vide"}</h2><p>{allEpisodes.length ? "Aucun fichier ne correspond à ces filtres." : "Les médias de vos torrents apparaîtront ici."}</p>{activeFilterCount > 0 && <button type="button" className="sly-media-load-more" onClick={resetFilters}>Effacer les filtres</button>}{detailKey && !detail && <button type="button" onClick={leaveDetail}>Revenir à la bibliothèque</button>}</div>}
     {library.length > 0 && <details className="sly-media-manage sly-catalog-manage"><summary><FolderCog size={16} /> Dossiers et vérifications <span>{scopedTorrents.length}</span><ChevronDown size={14} /></summary><div>{scopedTorrents.map(renderTools)}</div></details>}
