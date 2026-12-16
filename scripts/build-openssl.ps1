@@ -18,9 +18,9 @@ function Get-VerifiedArchive([string]$uri, [string]$target, [string]$hash) {
     Invoke-WebRequest -Uri $uri -OutFile $target -UseBasicParsing
     if ((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant() -ne $hash) { throw 'Archive de compilation non conforme.' }
 }
-$sourceUrl = 'https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz'
-$sourceHash = '603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a'
-$sourceArchive = Join-Path $work 'openssl-3.5.9.tar.gz'
+$sourceUrl = 'https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz'
+$sourceHash = '809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03'
+$sourceArchive = Join-Path $work 'openssl-3.5.10.tar.gz'
 Get-VerifiedArchive $sourceUrl $sourceArchive $sourceHash
 & tar -xzf $sourceArchive -C $work
 if ($LASTEXITCODE -ne 0) { throw 'Extraction OpenSSL impossible.' }
@@ -43,7 +43,7 @@ $perl = 'C:\Strawberry\perl\bin\perl.exe'
 if (-not (Test-Path -LiteralPath $perl)) { $perl = (Get-Command perl -ErrorAction Stop).Source }
 $env:SOURCE_DATE_EPOCH = '1790683200'
 $configuration = @('VC-WIN64A-HYBRIDCRT', 'shared', 'no-tests', 'no-makedepend', 'no-module', 'no-autoload-config', '--prefix=C:/Slyorrent-OpenSSL', '--openssldir=C:/Slyorrent-OpenSSL/ssl')
-$sourceDirectory = Join-Path $work 'openssl-3.5.9'
+$sourceDirectory = Join-Path $work 'openssl-3.5.10'
 Push-Location $sourceDirectory
 try {
     & $perl Configure @configuration
@@ -51,16 +51,16 @@ try {
     & nmake /NOLOGO /S build_libs build_apps
     if ($LASTEXITCODE -ne 0) { throw 'Compilation OpenSSL impossible.' }
     $version = & '.\apps\openssl.exe' version
-    if ($LASTEXITCODE -ne 0 -or $version -notmatch '^OpenSSL 3\.5\.9\b') { throw 'Version OpenSSL incorrecte.' }
+    if ($LASTEXITCODE -ne 0 -or $version -notmatch '^OpenSSL 3\.5\.10\b') { throw 'Version OpenSSL incorrecte.' }
     [IO.File]::WriteAllBytes((Join-Path $work 'probe.txt'), [Text.Encoding]::ASCII.GetBytes('abc'))
     $digest = & '.\apps\openssl.exe' dgst -sha256 (Join-Path $work 'probe.txt')
     if ($LASTEXITCODE -ne 0 -or $digest -notmatch 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad$') { throw 'Controle SHA256 OpenSSL incorrect.' }
     foreach ($name in @('libcrypto-3-x64.dll', 'libssl-3-x64.dll')) { Copy-Item -LiteralPath (Join-Path $sourceDirectory $name) -Destination (Join-Path $output $name) }
     Copy-Item -LiteralPath (Join-Path $sourceDirectory 'LICENSE.txt') -Destination (Join-Path $output 'LICENSE.txt')
-    $manifest = [ordered]@{ version='3.5.9'; architecture='x64'; sourceUrl=$sourceUrl; sourceSha256=$sourceHash; configuration=$configuration; workflowCommit=$env:GITHUB_SHA; runId=$env:GITHUB_RUN_ID; files=@() }
+    $manifest = [ordered]@{ version='3.5.10'; architecture='x64'; sourceUrl=$sourceUrl; sourceSha256=$sourceHash; configuration=$configuration; workflowCommit=$env:GITHUB_SHA; runId=$env:GITHUB_RUN_ID; files=@() }
     foreach ($file in Get-ChildItem -LiteralPath $output -File) { $manifest.files += @{ name=$file.Name; sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant() } }
     [IO.File]::WriteAllText((Join-Path $output 'BUILD.json'), ($manifest | ConvertTo-Json -Depth 5), [Text.UTF8Encoding]::new($false))
-    Compress-Archive -LiteralPath @((Join-Path $output 'libcrypto-3-x64.dll'), (Join-Path $output 'libssl-3-x64.dll'), (Join-Path $output 'LICENSE.txt'), (Join-Path $output 'BUILD.json')) -DestinationPath (Join-Path $artifacts 'OpenSSL-3.5.9-windows-x64.zip')
+    Compress-Archive -LiteralPath @((Join-Path $output 'libcrypto-3-x64.dll'), (Join-Path $output 'libssl-3-x64.dll'), (Join-Path $output 'LICENSE.txt'), (Join-Path $output 'BUILD.json')) -DestinationPath (Join-Path $artifacts 'OpenSSL-3.5.10-windows-x64.zip')
     Write-Host $version
-    Get-FileHash -LiteralPath (Join-Path $artifacts 'OpenSSL-3.5.9-windows-x64.zip') -Algorithm SHA256 | Select-Object Hash
+    Get-FileHash -LiteralPath (Join-Path $artifacts 'OpenSSL-3.5.10-windows-x64.zip') -Algorithm SHA256 | Select-Object Hash
 } finally { Pop-Location }
